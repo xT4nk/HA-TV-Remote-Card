@@ -22,7 +22,7 @@
 //  useful, but WITHOUT ANY WARRANTY; see the LICENSE file for details.
 // ═════════════════════════════════════════════════════════════════════════
 
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 
 // Service logos (monochrome SVG; Netflix from Simple Icons, Prime Video from an earlier Simple Icons
 // release, Disney+ from Wikimedia Commons), drawn on the brand colour like app icons.
@@ -76,6 +76,11 @@ const CSS = `
       radial-gradient(50% 30% at 100% 100%, rgba(255,120,80,.18), transparent 70%),
       linear-gradient(180deg, #121722, #0a0d13);
   }
+  /* embedded in another card's popup: no panel of its own, blends into the popup */
+  .tc.embedded{background:none;padding:0;min-height:0}
+  /* flat: the remote's own glass panel becomes transparent so its controls sit on the popup, full width */
+  .tc.embedded .tv-remote{background:none;box-shadow:none;border-radius:0;padding:0}
+  .tc.embedded .tv-remote::before{content:none}
   /* material: blurred glass + highlight from above */
   .g{position:relative;isolation:isolate;
     background:linear-gradient(180deg, rgba(255,255,255,.115), rgba(255,255,255,.045));
@@ -253,6 +258,7 @@ class GlassTvRemoteCard extends HTMLElement {
     root.append(style, wrap);
 
     root.querySelector('.nm').textContent = this._name;
+    if(this._cfg.embedded){ root.querySelector('.tc').classList.add('embedded'); root.querySelector('.tc-h').hidden = true; }
 
     const dial   = root.querySelector('.dpad');
     const numpad = root.querySelector('.numpad');
