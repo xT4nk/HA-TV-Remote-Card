@@ -3,7 +3,7 @@
 <!-- Preview outside Home Assistant, with a fake `hass`.
      Serve the repo root (modules do not load from file://):
        python3 -m http.server   →   http://localhost:8000/examples/preview.html
-     Every button press is printed in the box at the bottom instead of reaching a TV. -->
+     Every button press is printed in the box at the bottom instead of reaching a TV (?bare=1 hides it). -->
 <!-- The MDI webfont must be loaded at document level: an @font-face declared inside a
      shadow root is ignored by browsers, so loading it per-icon shows tofu squares. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
@@ -21,6 +21,8 @@ customElements.define('ha-icon', class extends HTMLElement{connectedCallback(){c
 <div id="log">service calls appear here…</div>
 <script type="module">
 import '../glass-tv-remote-card.js';
+// ?bare=1 hides the log box (for screenshots)
+if (new URLSearchParams(location.search).has('bare')) document.getElementById('log').style.display = 'none';
 const out = document.getElementById('log'), lines = [];
 const config = {
   name: 'TV', remote: 'remote.tv', media_player: 'media_player.tv',

@@ -22,10 +22,10 @@
 //  useful, but WITHOUT ANY WARRANTY; see the LICENSE file for details.
 // ═════════════════════════════════════════════════════════════════════════
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 
-// Service logos (monochrome SVG; Netflix and Prime Video from Simple Icons, CC0;
-// Disney+ from Wikimedia Commons), drawn on the brand colour like app icons.
+// Service logos (monochrome SVG; Netflix from Simple Icons, Prime Video from an earlier Simple Icons
+// release, Disney+ from Wikimedia Commons), drawn on the brand colour like app icons.
 // Logos are trademarks of their owners and are used only to identify the service.
 const BRAND = {
   netflix:{bg:'#000', fg:'#e50914', vb:'0 0 24 24', pad:20, d:["M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.923-16.747-8.487-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.913.002-22.95zM5.398 1.05V24c1.873-.225 2.81-.312 4.715-.398v-9.22z"]},

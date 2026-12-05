@@ -219,5 +219,8 @@ version, you must do so under the same license, with the source code. Code publi
 the MIT license.
 
 Service logos embedded in the card (Netflix, Prime Video, Disney+) are trademarks of their
-respective owners and are not covered by the license. The Netflix and Prime Video glyphs come from
-[Simple Icons](https://simpleicons.org/) (CC0); the Disney+ glyph from Wikimedia Commons.
+respective owners, are used only to identify the service, and are not covered by the license.
+This project is not affiliated with or endorsed by Netflix, Amazon, Disney or Samsung.
+Glyph sources: Netflix from [Simple Icons](https://simpleicons.org/); Prime Video from an earlier
+Simple Icons release (no longer included there); Disney+ from Wikimedia Commons. To use your own
+artwork instead, pass a `brand:` object (see above).
