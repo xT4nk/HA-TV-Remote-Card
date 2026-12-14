@@ -18,8 +18,13 @@ remapped from YAML, so it works with other TVs too (see [Other TVs](#other-tvs))
 - Haptic tick on Android (Vibration API).
 
 ## Installation
-**HACS** (custom repository): HACS → ⋮ → *Custom repositories* → `https://github.com/xT4nk/HA-TV-Remote-Card`, type *Dashboard* →
-install *Glass TV Remote Card* → reload the browser.
+**HACS** (recommended): open HACS (on Home Assistant 2026.11 and later, the *Marketplace*), search for
+*Glass TV Remote Card*, install it, then reload the browser. Or open it in HACS directly:
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=xT4nk&repository=HA-TV-Remote-Card&category=plugin)
+
+**HACS, custom repository** (if the search does not find it): HACS → ⋮ → *Custom repositories* →
+`https://github.com/xT4nk/HA-TV-Remote-Card`, type *Dashboard* → install *Glass TV Remote Card* → reload the browser.
 
 **Manual**: copy `glass-tv-remote-card.js` to `/config/www/`, then *Settings → Dashboards → ⋮ →
 Resources → Add*: URL `/local/glass-tv-remote-card.js`, type *JavaScript module*.
