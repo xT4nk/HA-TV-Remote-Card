@@ -7,10 +7,10 @@
 //  ("123" toggle), bottom row back / home / 123 / exit / power, and app
 //  shortcuts on top.
 //
-//  Built for a phone in portrait. Out of the box it targets a Samsung TV
-//  (Samsung Smart TV integration, KEY_* codes via remote.send_command), but
-//  every key, the service used to send it and every shortcut can be changed
-//  from YAML: see README.md.
+//  Built for a phone in portrait. `tv:` picks the brand (Samsung by default, LG
+//  webOS, Android / Google TV, Roku, Apple TV); every key, the service used to
+//  send it and every shortcut can still be changed from YAML: see README.md.
+//  A basic visual editor is built in (getConfigForm).
 //
 //  At runtime it only uses the `hass` object (no token, no polling).
 //
@@ -22,7 +22,7 @@
 //  useful, but WITHOUT ANY WARRANTY; see the LICENSE file for details.
 // ═════════════════════════════════════════════════════════════════════════
 
-const VERSION = '1.0.3';
+const VERSION = '1.1.0';
 
 // Service logos (monochrome SVG; Netflix from Simple Icons, Prime Video from an earlier Simple Icons
 // release, Disney+ from Wikimedia Commons), drawn on the brand colour like app icons.
@@ -33,15 +33,46 @@ const BRAND = {
   disney: {bg:'linear-gradient(160deg,#1b3d93,#06123f)', fg:'#fff', vb:'60 60 921 445', pad:9, d:["M735.8 365.7 C721.4 369 683.5 370.9 683.5 370.9 L678.7 385.9 C678.7 385.9 697.6 384.3 711.4 385.7 711.4 385.7 715.9 385.2 716.4 390.8 716.6 396 716 401.6 716 401.6 716 401.6 715.7 405 710.9 405.8 705.7 406.7 670.1 408 670.1 408 L664.3 427.5 C664.3 427.5 662.2 432 667 430.7 671.5 429.5 708.8 422.5 713.7 423.5 718.9 424.8 724.7 431.7 723 438.1 721 445.9 683.8 469.7 661.1 468 661.1 468 649.2 468.8 639.1 452.7 629.7 437.4 642.7 408.3 642.7 408.3 642.7 408.3 636.8 394.7 641.1 390.2 641.1 390.2 643.7 387.9 651.1 387.3 L660.2 368.4 C660.2 368.4 649.8 369.1 643.6 361.5 637.8 354.2 637.4 350.9 641.8 348.9 646.5 346.6 689.8 338.7 719.6 339.7 719.6 339.7 730 338.7 738.9 356.7 738.8 356.7 743.2 364 735.8 365.7 Z M623.7 438.3 C619.9 447.3 609.8 456.9 597.3 450.9 584.9 444.9 565.2 404.6 565.2 404.6 565.2 404.6 557.7 389.6 556.3 389.9 556.3 389.9 554.7 387 553.7 403.4 552.7 419.8 553.9 451.7 547.4 456.7 541.2 461.7 533.7 459.7 529.8 453.8 526.3 448 524.8 434.2 526.7 410 529 385.8 534.6 360 541.8 351.9 549 343.9 554.8 349.7 557 351.8 557 351.8 566.6 360.5 582.5 386.1 L585.3 390.8 C585.3 390.8 599.7 415 601.2 414.9 601.2 414.9 602.4 416 603.4 415.2 604.9 414.8 604.3 407 604.3 407 604.3 407 601.3 380.7 588.2 336.1 588.2 336.1 586.2 330.5 587.6 325.3 588.9 320 594.2 322.5 594.2 322.5 594.2 322.5 614.6 332.7 624.4 365.9 634.1 399.4 627.5 429.3 623.7 438.3 Z M523.5 353 C521.8 356.4 520.8 361.3 512.2 362.6 512.2 362.6 429.9 368.2 426 374 426 374 423.1 377.4 427.6 378.4 432.1 379.3 450.7 381.8 459.7 382.3 469.3 382.4 501.7 382.7 513.3 397.2 513.3 397.2 520.2 404.1 519.9 419.7 519.6 435.7 516.8 441.3 510.6 447.1 504.1 452.5 448.3 477.5 412.3 439.1 412.3 439.1 395.7 420.6 418 406.6 418 406.6 434.1 396.9 475 408.3 475 408.3 487.4 412.8 486.8 417.3 486.1 422.1 476.6 427.2 462.8 426.9 449.4 426.5 439.6 420.1 441.5 421.1 443.3 421.8 427.1 413.3 422.1 419.1 417.1 424.4 418.3 427.7 423.2 431 435.7 438.1 484 435.6 498.4 419.6 498.4 419.6 504.1 413.1 495.4 407.8 486.7 402.8 461.8 399.8 452.1 399.3 442.8 398.8 408.2 399.4 403.2 390.2 403.2 390.2 398.2 384 403.7 366.4 409.5 348 449.8 340.9 467.2 339.3 467.2 339.3 515.1 337.6 523.9 347.4 523.8 347.4 525 349.7 523.5 353 Z M387.5 460.9 C381.7 465.2 369.4 463.3 365.9 458.5 362.4 454.2 361.2 437.1 361.9 410.3 362.6 383.2 363.2 349.6 369 344.3 375.2 338.9 379 343.6 381.4 347.3 384 350.9 387.1 354.9 387.8 363.4 388.4 371.9 390.4 416.5 390.4 416.5 390.4 416.5 393 456.7 387.5 460.9 Z M400 317.1 C383.1 322.7 371.5 320.8 361.7 316.6 357.4 324.1 354.9 326.4 351.6 326.9 346.8 327.4 342.5 319.7 341.7 317.2 340.9 315.3 338.6 312.1 341.4 304.5 331.8 295.9 331.1 284.3 332.7 276.5 335.1 267.5 351.3 233.3 400.6 229.3 400.6 229.3 424.7 227.5 428.8 240.4 L429.5 240.4 C429.5 240.4 452.9 240.5 452.4 261.3 452.1 282.2 426.4 308.2 400 317.1 Z M354 270.8 C349 278.8 348.8 283.6 351.1 286.9 356.8 278.2 367.2 264.5 382.5 254.1 370.7 255.1 360.8 260.2 354 270.8 Z M422.1 257.4 C406.6 259.7 382.6 280.5 371.2 297.5 388.7 300.7 419.6 299.5 433.3 271.6 433.2 271.6 439.8 254.3 422.1 257.4 Z M842.9 418.5 C833.6 434.7 807.5 468.5 772.7 460.6 761.2 488.5 751.6 516.6 746.1 558.8 746.1 558.8 744.9 567 738.1 564.1 731.4 561.7 720.2 550.5 718 535 715.6 514.6 724.7 480.1 743.2 440.6 737.8 431.8 734.1 419.2 737.3 401.3 737.3 401.3 742 368.1 775.3 338.1 775.3 338.1 779.3 334.6 781.6 335.7 784.2 336.8 783 347.6 780.9 352.8 778.8 358 763.9 383.8 763.9 383.8 763.9 383.8 754.6 401.2 757.2 414.9 774.7 388 814.5 333.7 839.2 350.8 847.5 356.7 851.3 369.6 851.3 383.5 851.2 395.8 848.3 408.8 842.9 418.5 Z M835.7 375.9 C835.7 375.9 834.3 365.2 823.9 377 814.9 386.9 798.7 405.6 785.6 430.9 799.3 429.4 812.5 421.9 816.5 418.1 823 412.3 838.1 396.7 835.7 375.9 Z M350.2 389.5 C348.3 413.7 339 454.4 273.1 474.5 229.6 487.6 188.5 481.3 166.1 475.6 165.6 484.5 164.6 488.3 163.2 489.8 161.3 491.7 147.1 499.9 139.3 488.3 135.8 482.8 134 472.8 133 463.9 82.6 440.7 59.4 407.3 58.5 405.8 57.4 404.7 45.9 392.7 57.4 378 68.2 364.7 103.5 351.4 135.3 346 136.4 318.8 139.6 298.3 143.4 288.9 148 278 153.8 287.8 158.8 295.2 163 300.7 165.5 324.4 165.7 343.3 186.5 342.3 198.8 343.8 222 348 252.2 353.5 272.4 368.9 270.6 386.4 269.3 403.6 253.5 410.7 247.5 411.2 241.2 411.7 231.4 407.2 231.4 407.2 224.7 404 230.9 401.2 239 397.7 247.8 393.4 245.8 389 245.8 389 242.5 379.4 203.3 372.7 164.3 372.7 164.1 394.2 165.2 429.9 165.7 450.7 193 455.9 213.4 454.9 213.4 454.9 213.4 454.9 313 452.1 316 388.5 319.1 324.8 216.7 263.7 141 244.3 65.4 224.5 22.6 238.3 18.9 240.2 14.9 242.2 18.6 242.8 18.6 242.8 18.6 242.8 22.7 243.4 29.8 245.8 37.3 248.2 31.5 252.1 31.5 252.1 18.6 256.2 4.1 253.6 1.3 247.7 -1.5 241.8 3.2 236.5 8.6 228.9 14 220.9 19.9 221.2 19.9 221.2 113.4 188.8 227.3 247.4 227.3 247.4 334 301.5 352.2 364.9 350.2 389.5 Z M68 386.2 C57.4 391.4 64.7 398.9 64.7 398.9 84.6 420.3 109.1 433.7 132.4 442 135.1 405.1 134.7 392.1 135 373.5 98.6 376 77.6 381.8 68 386.2 Z", "M1040.9 378.6 L1040.9 391.8 C1040.9 394.7 1038.6 397 1035.7 397 L972.8 397 C972.8 400.3 972.9 403.2 972.9 405.9 972.9 425.4 972.1 441.3 970.2 459.2 969.9 461.9 967.7 463.9 965.1 463.9 L951.5 463.9 C950.1 463.9 948.8 463.3 947.9 462.3 947 461.3 946.5 459.9 946.7 458.5 948.6 440.7 949.5 425 949.5 405.9 949.5 403.1 949.5 400.2 949.4 397 L887.2 397 C884.3 397 882 394.7 882 391.8 L882 378.6 C882 375.7 884.3 373.4 887.2 373.4 L948.5 373.4 C947.2 351.9 944.6 331.2 940.4 310.2 940.2 308.9 940.5 307.6 941.3 306.6 942.1 305.6 943.3 305 944.6 305 L959.3 305 C961.6 305 963.5 306.6 964 308.9 968.1 330.6 970.7 351.7 972 373.4 L1035.7 373.4 C1038.5 373.4 1040.9 375.8 1040.9 378.6 Z", "M955.3 273.9 C922.8 194 867.9 125.9 796.5 76.9 723.4 26.8 637.7 0.3 548.7 0.3 401.5 0.3 264.9 73.4 183.4 195.9 182.5 197.2 182.3 198.9 182.8 200.4 183.3 202 184.5 203.1 186 203.6 L197.4 207.5 C198.1 207.7 198.8 207.8 199.4 207.8 201.5 207.8 203.5 206.7 204.7 205 242.1 150 292.7 104.3 351.1 72.7 411.4 40.1 479.7 22.8 548.6 22.8 631.9 22.8 712.2 47.4 781 93.8 848.1 139.1 900.2 202.4 931.7 276.7 932.6 278.9 934.8 280.4 937.2 280.4 L950.8 280.4 C952.4 280.4 953.9 279.6 954.7 278.3 955.7 277 955.9 275.4 955.3 273.9 Z M199.4 204.4 C199.1 204.4 198.8 204.3 198.5 204.2 198.8 204.3 199.1 204.4 199.4 204.4 L199.6 204.4 C199.6 204.4 199.5 204.4 199.4 204.4 Z M934.4 278.6 C934.7 278.8 935 279 935.3 279.1 935 278.9 934.7 278.8 934.4 278.6 Z"]},
 };
 
-// Logical buttons → key codes. Defaults are Samsung (samsungtv integration).
-// Override any of them with `keys:` in the card config; set one to null to hide the button.
-const DEFAULT_KEYS = {
-  power:'KEY_POWER', vol_up:'KEY_VOLUP', vol_down:'KEY_VOLDOWN', mute:'KEY_MUTE',
-  ch_up:'KEY_CHUP', ch_down:'KEY_CHDOWN', ch_list:'KEY_CH_LIST',
-  up:'KEY_UP', down:'KEY_DOWN', left:'KEY_LEFT', right:'KEY_RIGHT', ok:'KEY_ENTER',
-  back:'KEY_RETURN', home:'KEY_HOME', exit:'KEY_EXIT',
-  ...Object.fromEntries([0,1,2,3,4,5,6,7,8,9].map(n => [`num_${n}`, `KEY_${n}`])),
+// Logical buttons → key codes, for each brand (`tv:` in the card config). Any of them can be overridden with `keys:`;
+// null hides the button. Key names are the ones the Home Assistant integration of that brand accepts.
+const NUMS = f => Object.fromEntries([0,1,2,3,4,5,6,7,8,9].map(n => [`num_${n}`, f(n)]));
+// on/off with the media player's own services: for TVs whose power key cannot switch them on
+const MEDIA_POWER = {media:'power'};
+/* keys:  see above. `power` may be MEDIA_POWER
+   send:  how a key is sent (service, field); target 'media_player' = the key goes to the media_player entity, no remote needed
+   wake:  how a shortcut wakes the TV (same shape as `power_on:`); target 'remote' = the service gets the remote entity
+   app:   how an `app:` shortcut opens the app: [service, id → data, 'remote' | 'media_player' | none] */
+const TVS = {
+  samsung:{ label:'Samsung', platform:'samsungtv',
+    keys:{power:'KEY_POWER', vol_up:'KEY_VOLUP', vol_down:'KEY_VOLDOWN', mute:'KEY_MUTE',
+      ch_up:'KEY_CHUP', ch_down:'KEY_CHDOWN', ch_list:'KEY_CH_LIST',
+      up:'KEY_UP', down:'KEY_DOWN', left:'KEY_LEFT', right:'KEY_RIGHT', ok:'KEY_ENTER',
+      back:'KEY_RETURN', home:'KEY_HOME', exit:'KEY_EXIT', ...NUMS(n => `KEY_${n}`)},
+    // media_player.turn_on (Wake-on-LAN) does NOT wake these TVs from standby, the power key does
+    wake:{key:'power'},
+    // play_media type "app" answers OK but opens nothing on some models → the TV's local REST API, through a rest_command (README)
+    app:['rest_command.samsung_tv_launch_app', id => ({app:id})] },
+  lg_webos:{ label:'LG (webOS)', platform:'webostv',
+    keys:{power:MEDIA_POWER, vol_up:'VOLUMEUP', vol_down:'VOLUMEDOWN', mute:'MUTE', ch_up:'CHANNELUP', ch_down:'CHANNELDOWN', ch_list:'LIST',
+      up:'UP', down:'DOWN', left:'LEFT', right:'RIGHT', ok:'ENTER', back:'BACK', home:'HOME', exit:'EXIT', ...NUMS(n => String(n))},
+    send:{service:'webostv.button', field:'button', target:'media_player'},
+    wake:{service:'media_player.turn_on'}, app:['media_player.select_source', id => ({source:id}), 'media_player'] },
+  android_tv:{ label:'Android TV / Google TV', platform:'androidtv_remote',
+    keys:{power:'POWER', vol_up:'VOLUME_UP', vol_down:'VOLUME_DOWN', mute:'VOLUME_MUTE', ch_up:'CHANNEL_UP', ch_down:'CHANNEL_DOWN', ch_list:'GUIDE',
+      up:'DPAD_UP', down:'DPAD_DOWN', left:'DPAD_LEFT', right:'DPAD_RIGHT', ok:'DPAD_CENTER', back:'BACK', home:'HOME', exit:null, ...NUMS(n => String(n))},
+    wake:{service:'remote.turn_on', target:'remote'}, app:['remote.turn_on', id => ({activity:id}), 'remote'] },
+  roku:{ label:'Roku', platform:'roku',
+    keys:{power:'power', vol_up:'volume_up', vol_down:'volume_down', mute:'volume_mute', ch_up:'channel_up', ch_down:'channel_down', ch_list:null,
+      up:'up', down:'down', left:'left', right:'right', ok:'select', back:'back', home:'home', exit:null, ...NUMS(() => null)},
+    wake:{key:'poweron'}, app:['media_player.play_media', id => ({media_content_type:'app', media_content_id:id}), 'media_player'] },
+  apple_tv:{ label:'Apple TV', platform:'apple_tv',
+    keys:{power:MEDIA_POWER, vol_up:'volume_up', vol_down:'volume_down', mute:null, ch_up:null, ch_down:null, ch_list:null,
+      up:'up', down:'down', left:'left', right:'right', ok:'select', back:'menu', home:'home', exit:null, ...NUMS(() => null)},
+    wake:{service:'media_player.turn_on'}, app:['media_player.select_source', id => ({source:id}), 'media_player'] },
 };
+// held down, these repeat until released
+const REPEAT = ['vol_up','vol_down','ch_up','ch_down','up','down','left','right'];
+const HOLD_MS = 450, REPEAT_MS = 180;
 
 const ON_WAIT_MS = 25000;   // max wait for the TV to turn on before launching a shortcut
 const APP_SETTLE_MS = 2500; // right after power-on the TV app service answers a bit late
@@ -64,7 +95,8 @@ const CSS = `
   *{box-sizing:border-box}
   /* classes below set display explicitly: without this, [hidden] would not hide them */
   [hidden]{display:none !important}
-  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
   .tc{
     min-height:calc(100vh - var(--header-height,56px));
@@ -112,6 +144,7 @@ const CSS = `
     font-size:10.5px;font-weight:600;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   .app.busy .as, .app.err .as{display:grid}
   .app:active{transform:scale(.95)}
+  .app.act{box-shadow:0 8px 20px rgba(0,0,0,.35), 0 0 0 2.5px var(--amber), 0 0 16px rgba(255,179,92,.45)}
   .app.busy .as{color:var(--amber-2)}
   .app.err .as{color:var(--alert)}
 
@@ -125,14 +158,16 @@ const CSS = `
   .btn:active, .rock button:active, .dpad .d:active{transform:scale(.94);color:var(--amber)}
   .btn:active{background:rgba(255,179,92,.16)}
 
+  /* the rows share their width among the buttons the TV has: hidden ones leave no hole */
+  .rocker,.pair,.keys{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
   /* VOL / CH rockers */
-  .rocker{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .rocker{gap:10px}
   .rock{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;border-radius:999px;padding:4px}
   .rock button{height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .12s, color .15s, background .15s}
   .rock button:active{background:rgba(255,179,92,.16)}
   .rock button ha-icon{--mdc-icon-size:22px}
   .k{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
-  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pair{gap:10px}
 
   /* d-pad / number pad (one at a time) */
   .rstage{display:flex;justify-content:center}
@@ -152,7 +187,7 @@ const CSS = `
   .numpad .ok{color:var(--amber-2);font-size:15px;font-weight:600}
 
   /* bottom row: back / home / 123 / exit / power */
-  .keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .keys{gap:8px}
   .keys .btn{padding:0}
   .keys .n123{font-size:14px;font-weight:700}
   .keys .n123.on{background:linear-gradient(180deg, rgba(255,190,110,.95), rgba(255,160,70,.92));color:var(--amber-ink);
@@ -162,7 +197,7 @@ const CSS = `
   @media (prefers-reduced-motion:reduce){ .btn,.rock button,.dpad .d,.dpad .ok{transition:none} }
 `;
 
-// data-a = logical button name (see DEFAULT_KEYS)
+// data-a = logical button name (see TVS)
 const HTML = `
   <div class="tc">
     <div class="tc-h">
@@ -214,25 +249,70 @@ const HTML = `
 `;
 
 class GlassTvRemoteCard extends HTMLElement {
-  static getStubConfig(){ return {remote:'remote.tv', media_player:'media_player.tv'}; }
+  /** The first TV Home Assistant knows of a supported brand; a Samsung with made-up names when there is none. */
+  static getStubConfig(hass){
+    const ents = Object.values(hass?.entities || {});
+    for(const [tv, t] of Object.entries(TVS)){
+      const mine = d => ents.filter(e => e.platform === t.platform && e.entity_id.startsWith(d + '.'));
+      const tvEnt = mine('media_player').find(e => !e.hidden); if(!tvEnt) continue;
+      const media_player = tvEnt.entity_id, remote = mine('remote').find(e => e.device_id === tvEnt.device_id)?.entity_id;   // often hidden: fine
+      if(!remote && t.send?.target !== 'media_player') continue;
+      return {tv, media_player, ...(t.send?.target === 'media_player' ? {} : {remote})};
+    }
+    return {tv:'samsung', remote:'remote.tv', media_player:'media_player.tv'};
+  }
+
+  /** Home Assistant's own form as visual editor: the TV, its entities and the shortcuts. The rest stays in YAML. */
+  static getConfigForm(){
+    const text = {text:{}}, entity = domain => ({entity:{filter:[{domain}]}});
+    const LABEL = {tv:'TV', media_player:'Media player', remote:'Remote', name:'Title', shortcuts:'Shortcuts'};
+    const HELP = {
+      media_player:'Shows whether the TV is on; shortcuts use it to wake the TV first.',
+      remote:'The entity that receives the keys. Not needed for LG.',
+      shortcuts:'Icons above the remote, up to 4 per row. Fill one of App, Source or Key.' };
+    const fields = {
+      name:{label:'Name', required:true, selector:text},
+      brand:{label:'Logo', selector:{select:{mode:'dropdown', options:[{value:'netflix', label:'Netflix'}, {value:'prime', label:'Prime Video'}, {value:'disney', label:'Disney+'}]}}},
+      icon:{label:'Icon (without a logo)', selector:{icon:{}}},
+      app:{label:'App', description:'Samsung: the app number. Android TV: the package or link. Roku: the app number. LG and Apple TV: the app name.', selector:text},
+      source:{label:'Source', description:'A name from the source list of the media player.', selector:text},
+      key:{label:'Key', description:'A button of the remote (home, mute…) or a key code of the TV.', selector:text} };
+    return {
+      schema:[
+        {name:'tv', selector:{select:{mode:'dropdown', options:Object.entries(TVS).map(([value, t]) => ({value, label:t.label}))}}},
+        {type:'grid', name:'', schema:[{name:'media_player', selector:entity('media_player')}, {name:'remote', selector:entity('remote')}]},
+        {name:'name', selector:text},
+        {name:'shortcuts', selector:{object:{multiple:true, label_field:'name', fields}}} ],
+      computeLabel:x => LABEL[x.name], computeHelper:x => HELP[x.name],
+      // a shortcut with something the form does not have (own logo, own service…) stays in the code editor, or it could be lost
+      assertConfig:c => {
+        for(const a of Array.isArray(c.shortcuts) ? c.shortcuts : [])
+          if(!a || typeof a !== 'object' || Object.keys(a).some(k => !fields[k]) || typeof a.brand === 'object')
+            throw new Error('This card has shortcuts that only the code editor can change.');
+      } };
+  }
 
   setConfig(config){
     const c = config || {};
-    const send = c.send || {};
-    if(!c.remote && !send.target) throw new Error('glass-tv-remote-card: set `remote` (or `send.target`)');
+    if(c.tv !== undefined && c.tv !== null && !Object.hasOwn(TVS, c.tv)) throw new Error(`glass-tv-remote-card: \`tv\` must be one of ${Object.keys(TVS).join(', ')}`);
+    const tv = this._tv = TVS[c.tv || 'samsung'], preset = tv.send || {}, send = c.send || {};
+    const target = send.target || (preset.target === 'media_player' ? c.media_player : c.remote);
+    if(!target) throw new Error(`glass-tv-remote-card: set \`${preset.target === 'media_player' ? 'media_player' : 'remote'}\` (or \`send.target\`)`);
     this._cfg = c;
     this._mediaId = c.media_player || null;
     this._name = c.name || 'TV';
-    this._keys = {...DEFAULT_KEYS, ...(c.keys || {})};
+    this._keys = {...tv.keys, ...(c.keys || {})};
+    for(const [k, v] of Object.entries(this._keys)) if(v && typeof v === 'object' && !v.media && !/^\w+\.\w+$/.test(v.service || ''))
+      throw new Error(`glass-tv-remote-card: \`keys.${k}\` must be a key code or {service: domain.action, data: {…}}`);
     // how a key is sent: default remote.send_command {entity_id: remote, command: <key>}
-    const [dom, svc] = (send.service || 'remote.send_command').split('.');
-    this._send = {domain:dom, service:svc, field:send.field || 'command', target:send.target || c.remote, data:send.data || {}};
+    const [dom, svc] = (send.service || preset.service || 'remote.send_command').split('.');
+    this._send = {domain:dom, service:svc, field:send.field || preset.field || 'command', target, data:send.data || {}};
     if(c.shortcuts !== undefined && !Array.isArray(c.shortcuts))
       throw new Error('glass-tv-remote-card: `shortcuts` must be a list');
     // keep only real entries: an empty "- " in YAML is null and would break the build
     this._shortcuts = (Array.isArray(c.shortcuts) ? c.shortcuts : []).filter(x => x && typeof x === 'object');
-    this._appService = c.app_service || 'rest_command.samsung_tv_launch_app';
-    this._powerOn = c.power_on || {key:'power'};
+    this._app = c.app_service ? [c.app_service, id => ({app:id})] : tv.app;
+    this._powerOn = c.power_on || (tv.wake.target ? {service:tv.wake.service, data:{entity_id:c[tv.wake.target]}} : tv.wake);
     this._wakeStates = Array.isArray(c.wake_states) ? c.wake_states : WAKE_STATES;
     if(this._built){ this._built = false; this._build(); this._sync(); }
   }
@@ -275,11 +355,15 @@ class GlassTvRemoteCard extends HTMLElement {
 
     root.querySelectorAll('[data-a]').forEach(b => {
       const key = this._keys[b.dataset.a];
-      if(key == null || key === false){ b.hidden = true; return; }   // key: null → button hidden
-      b.onclick = () => { if(navigator.vibrate) navigator.vibrate(8); this._sendKey(key).catch(() => {}); };
+      // key: null → button hidden; on/off through the media player needs one
+      if(key == null || key === false || (key.media && !this._mediaId)){ b.hidden = true; return; }
+      const press = () => this._press(key).catch(() => {});
+      let held = false;                           // the click that ends a long press is not one more press
+      b.onclick = () => { if(held){ held = false; return; } if(navigator.vibrate) navigator.vibrate(8); press(); };
+      if(REPEAT.includes(b.dataset.a)) this._holdable(b, press, v => { held = v; });
     });
-    // hide a rocker / the number-pad toggle when all its keys are gone
-    root.querySelectorAll('.rock').forEach(r => { r.hidden = [...r.querySelectorAll('button')].every(b => b.hidden); });
+    // hide a rocker, a row and the number-pad toggle when all their keys are gone
+    root.querySelectorAll('.rock,.rocker,.pair').forEach(r => { r.hidden = [...r.querySelectorAll('button')].every(b => b.hidden); });
     if(this._cfg.numpad === false || [0,1,2,3,4,5,6,7,8,9].every(n => this._keys[`num_${n}`] == null)) n123.hidden = true;
 
     const apps = root.querySelector('.apps');
@@ -329,7 +413,37 @@ class GlassTvRemoteCard extends HTMLElement {
     const m = this._hass.states[this._mediaId];
     const on = this._isOn();
     this._root.querySelector('.dot').classList.toggle('on', on);
+    // the shortcut of what is on now, when the media player says it (LG, Android TV, Roku, Apple TV)
+    const at = (on && m.attributes) || {}, now = [at.source, at.app_name, at.app_id].filter(Boolean).map(x => String(x).toLowerCase());
+    this._root.querySelectorAll('.app').forEach((b, i) => { const a = this._shortcuts[i], act = [a.source, a.app].some(x => x && now.includes(String(x).toLowerCase())); b.classList.toggle('act', act); if(act) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     this._root.querySelector('.slbl').textContent = on ? 'on' : (m && this._wakeStates.includes(m.state) ? 'standby' : 'unavailable');
+  }
+
+  /** Repeats a key while its button is held down. */
+  _holdable(b, press, held){
+    let wait = 0, every = 0;
+    const stop = () => { clearTimeout(wait); clearInterval(every); wait = every = 0; };
+    b.addEventListener('pointerdown', e => {
+      if(e.button) return;
+      stop(); held(false);                        // a phone may send no click after a long press
+      wait = setTimeout(() => {
+        held(true); press();
+        every = setInterval(() => { if(b.isConnected) press(); else stop(); }, REPEAT_MS);
+      }, HOLD_MS);
+    });
+    // released, moved away, or taken by the system (a scroll, a call): never leave the volume running
+    for(const t of ['pointerup','pointerleave','pointercancel']) b.addEventListener(t, stop);
+    b.addEventListener('contextmenu', e => e.preventDefault());   // the menu of a long press on a phone
+  }
+
+  // a button of the remote: a key code, on/off through the media player, or a service of your own
+  _press(key){
+    if(key && typeof key === 'object'){
+      if(!this._hass) return Promise.resolve();
+      if(key.media) return this._call(`media_player.turn_${this._isOn() ? 'off' : 'on'}`, {entity_id:this._mediaId});
+      return this._call(key.service, key.data);
+    }
+    return this._sendKey(key);
   }
 
   _sendKey(key){
@@ -362,11 +476,12 @@ class GlassTvRemoteCard extends HTMLElement {
       }
       show('busy', 'opening…');
       if(a.service) await this._call(a.service, a.data);
-      else if(a.key) await this._sendKey(this._keys[a.key] || a.key);
+      else if(a.key) await this._press(this._keys[a.key] || a.key);
       else if(a.source) await this._call('media_player.select_source', {entity_id:a.entity || this._mediaId, source:a.source});
-      // Samsung: play_media type "app" answers OK but opens nothing on some models →
-      // the TV's local REST API is called through a rest_command (see README)
-      else if(a.app) await this._call(this._appService, {app:a.app});
+      else if(a.app){
+        const [service, data, to] = this._app;
+        await this._call(service, {...(to ? {entity_id:this._cfg[to]} : {}), ...data(a.app)});
+      }
       show(null, '');
     }catch(e){
       console.warn('glass-tv-remote-card: shortcut failed', a, e);
@@ -380,10 +495,9 @@ class GlassTvRemoteCard extends HTMLElement {
   _wake(){
     if(this._waking) return this._waking;
     this._waking = (async () => {
-      // Samsung: media_player.turn_on (Wake-on-LAN) does NOT wake the TV from standby, the power key does
       const p = this._powerOn;
       if(p.service) await this._call(p.service, {entity_id:this._mediaId, ...(p.data || {})});
-      else await this._sendKey(this._keys[p.key] || p.key);
+      else await this._press(this._keys[p.key] || p.key);
       if(!await this._waitOn(ON_WAIT_MS)) return false;
       await new Promise(r => setTimeout(r, APP_SETTLE_MS));
       return true;
@@ -414,7 +528,7 @@ if(!customElements.get('glass-tv-remote-card')){
   customElements.define('glass-tv-remote-card', GlassTvRemoteCard);
   window.customCards = window.customCards || [];
   window.customCards.push({type:'glass-tv-remote-card', name:'Glass TV Remote',
-    description:'Full-screen phone remote for TVs (Samsung by default, any TV via key mapping).',
+    description:'Full-screen phone remote for Samsung, LG, Android TV, Roku and Apple TV (any other TV via key mapping).',
     documentationURL:'https://github.com/xT4nk/HA-TV-Remote-Card', preview:false});
   console.info(`%c GLASS-TV-REMOTE-CARD %c ${VERSION} `, 'background:#ffb35c;color:#2a1606;font-weight:700', 'background:#222;color:#fff');
 }

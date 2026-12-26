@@ -3,16 +3,20 @@
 A full-screen TV remote for your phone, as a [Home Assistant](https://www.home-assistant.io/) Lovelace card.
 "Liquid glass" look, one-tap app shortcuts that wake the TV first, number pad on demand.
 
-Built and tested on a **Samsung QLED 2024** (QE55QE1DAUXZT). Every key and shortcut can be
-remapped from YAML, so it works with other TVs too (see [Other TVs](#other-tvs)).
+Pick your TV in the visual editor: **Samsung, LG (webOS), Android TV / Google TV, Roku or Apple TV**. Every key and
+shortcut can be remapped from YAML, for any other TV too (see [Other TVs](#other-tvs)). Built and tested on a **Samsung
+QLED 2024** (QE55QE1DAUXZT).
 
 ![Screenshot](docs/screenshot.png)
 
 ## Features
 - **Remote**: VOL and CH rockers, Mute, Channel list, round d-pad with OK, Back / Home / Exit / Power.
+  Hold volume, channels or arrows to repeat them. Buttons your TV does not have are not shown.
 - **Number pad** ("123"): replaces only the d-pad, so the rest of the remote stays where your thumb expects it.
 - **Shortcuts** (Netflix, Prime Video, Disney+, Live TV, anything): if the TV is off, the card turns it on,
   waits until it is really on, then opens the app. Status pill on the icon: *waking… / opening… / failed*.
+  An amber ring marks what is on now, when the TV tells it.
+- **Visual editor** for the TV, its entities and the shortcuts.
 - **Header** with the TV state (on / standby).
 - Vanilla Web Component: no build step, no dependencies, no token, no polling (only the `hass` object).
 - Haptic tick on Android (Vibration API).
@@ -67,8 +71,10 @@ Disney+ `3201901017640`. IDs of other apps can be found online (search for "Sams
 check them with the command above.
 
 ## Configuration
+Add the card and pick the TV in the visual editor, or in YAML:
 ```yaml
 type: custom:glass-tv-remote-card
+tv: samsung
 remote: remote.samsung_tv
 media_player: media_player.samsung_tv
 shortcuts:
@@ -77,19 +83,20 @@ shortcuts:
 
 | Option | Default | Description |
 |---|---|---|
-| `remote` | — (required, unless `send.target`) | Entity that receives the keys |
+| `tv` | `samsung` | `samsung`, `lg_webos`, `android_tv`, `roku` or `apple_tv`: the keys, how they are sent, how the TV is woken and how apps open. See [Other TVs](#other-tvs) |
+| `remote` | — (required, except for LG or with `send.target`) | Entity that receives the keys |
 | `media_player` | none | Shows on/standby in the header; shortcuts wake the TV and wait until it is on (any state but `off`, `standby`, `unavailable`, `unknown`). Without it, shortcuts run immediately |
 | `wake_states` | `[off, standby]` | States of `media_player` from which a shortcut wakes the TV. In any other "not on" state (`unavailable`, `unknown`) the shortcut shows *unavailable* and sends nothing: add `unavailable` here if your TV reports it when it is off |
 | `name` | `TV` | Header title |
-| `keys` | Samsung `KEY_*` | Remap buttons, see below. `null` hides a button |
+| `keys` | the keys of `tv` | Remap buttons, see below. `null` hides a button; `{service: script.my_action, data: {…}}` calls a service |
 | `numpad` | `true` | `false` hides the "123" button |
-| `send.service` | `remote.send_command` | Service used to send a key |
-| `send.field` | `command` | Service field that carries the key |
+| `send.service` | `remote.send_command` (LG: `webostv.button`) | Service used to send a key |
+| `send.field` | `command` (LG: `button`) | Service field that carries the key |
 | `send.target` | `remote` | `entity_id` passed to that service |
 | `send.data` | `{}` | Extra fields added to every key call |
 | `shortcuts` | none | Icons on top, see below |
-| `app_service` | `rest_command.samsung_tv_launch_app` | Called as `{app: <id>}` by `app:` shortcuts |
-| `power_on` | `{key: power}` | How shortcuts wake the TV: `{key: <button or code>}` or `{service: media_player.turn_on, data: {...}}` (the `media_player` is passed as `entity_id`) |
+| `app_service` | depends on `tv` | Your own service for `app:` shortcuts, called as `{app: <id>}` |
+| `power_on` | depends on `tv` | How shortcuts wake the TV: `{key: <button or code>}` or `{service: media_player.turn_on, data: {...}}` (the `media_player` is passed as `entity_id`) |
 
 ### Buttons and default keys
 | Button | Name in `keys:` | Default (Samsung) |
@@ -114,7 +121,7 @@ Each shortcut is one icon. It does **one** of these (first match wins):
 | `service` + `data` | Calls any Home Assistant service |
 | `key` | Sends a key (a button name from the table above, or a raw code like `KEY_SOURCE`) |
 | `source` (+ `entity`) | `media_player.select_source` on `entity` (default: `media_player`) |
-| `app` | Calls `app_service` with `{app: <id>}` (Samsung REST API) |
+| `app` | Opens an app. Samsung: the app number (REST API, see above). Android TV: the package or a link (`com.netflix.ninja`). Roku: the app number. LG and Apple TV: the app name |
 
 **How they look.** The button *is* the app icon: a rounded square in the brand colour with a monochrome
 logo, and a glass highlight on top.
@@ -135,74 +142,36 @@ logo, and a glass highlight on top.
 Up to 4 icons per row; more wrap to a new row.
 
 ## Other TVs
-The card only needs a service that accepts a key name. Change `send` and `keys`, hide what your TV
-does not have, and point the shortcuts to whatever your integration offers.
+Set `tv:` (or pick it in the visual editor) and the card uses the key names, the power and the app launching of that brand.
 
-> ⚠️ The examples below are **not tested** by the author (only the Samsung one is): key names come from
-> the Home Assistant integration docs, check them for your model.
+> ⚠️ Only the Samsung one is tested on a real TV by the author. The others follow the code of the Home Assistant integrations and their
+> libraries: if a button does nothing on yours, please [open an issue](https://github.com/xT4nk/HA-TV-Remote-Card/issues) with the model.
 
-**LG webOS** ([docs](https://www.home-assistant.io/integrations/webostv/)) — keys go through `webostv.button`:
+| `tv` | Integration | Needs | Notes |
+|---|---|---|---|
+| `samsung` | Samsung Smart TV | `remote`, `media_player` | Apps need a `rest_command`, see above |
+| `lg_webos` | [LG webOS TV](https://www.home-assistant.io/integrations/webostv/) | `media_player` | Switching on needs the "turn on" automation of the integration (Wake-on-LAN) |
+| `android_tv` | [Android TV Remote](https://www.home-assistant.io/integrations/androidtv_remote/) | `remote`, `media_player` | Also Google TV: Sony, Philips, TCL, Chromecast… |
+| `roku` | [Roku](https://www.home-assistant.io/integrations/roku/) | `remote`, `media_player` | No number pad |
+| `apple_tv` | [Apple TV](https://www.home-assistant.io/integrations/apple_tv/) | `remote`, `media_player` | Volume only where the Apple TV controls it. No channels, no number pad |
+
 ```yaml
 type: custom:glass-tv-remote-card
+tv: lg_webos
 media_player: media_player.lg_tv
-send: {service: webostv.button, field: button, target: media_player.lg_tv}
-keys:
-  power: null               # no power button in webostv.button
-  vol_up: VOLUMEUP
-  vol_down: VOLUMEDOWN
-  mute: MUTE
-  ch_up: CHANNELUP
-  ch_down: CHANNELDOWN
-  ch_list: null
-  up: UP
-  down: DOWN
-  left: LEFT
-  right: RIGHT
-  ok: ENTER
-  back: BACK
-  home: HOME
-  exit: EXIT
-  num_0: "0"
-  num_1: "1"
-  num_2: "2"
-  num_3: "3"
-  num_4: "4"
-  num_5: "5"
-  num_6: "6"
-  num_7: "7"
-  num_8: "8"
-  num_9: "9"
-power_on: {service: media_player.turn_on}   # needs the webOS "turn on" automation / Wake-on-LAN
 shortcuts:
   - {name: Netflix, brand: netflix, source: Netflix}
 ```
-
-**Roku** ([docs](https://www.home-assistant.io/integrations/roku/)) — `remote.send_command`:
 ```yaml
 type: custom:glass-tv-remote-card
-remote: remote.roku
-media_player: media_player.roku
-numpad: false
-keys:
-  power: power
-  vol_up: volume_up
-  vol_down: volume_down
-  mute: volume_mute
-  ch_up: channel_up
-  ch_down: channel_down
-  ch_list: null
-  up: up
-  down: down
-  left: left
-  right: right
-  ok: select
-  back: back
-  home: home
-  exit: null
-power_on: {key: power}
+tv: android_tv
+remote: remote.living_room_tv
+media_player: media_player.living_room_tv
 shortcuts:
-  - {name: Netflix, brand: netflix, source: Netflix}
+  - {name: Netflix, brand: netflix, app: com.netflix.ninja}
+keys: {exit: ESCAPE}          # `keys:` still wins over the brand
 ```
+Cards written for 1.0 with their own `send:` and `keys:` work as before.
 
 **Any other TV**: look in *Developer tools → Actions* for the service your integration uses to send
 remote keys, and in its docs for the key names. If the TV has no remote entity at all, `send.service`
