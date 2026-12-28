@@ -15,7 +15,7 @@ QLED 2024** (QE55QE1DAUXZT).
 - **Number pad** ("123"): replaces only the d-pad, so the rest of the remote stays where your thumb expects it.
 - **Shortcuts** (Netflix, Prime Video, Disney+, Live TV, anything): if the TV is off, the card turns it on,
   waits until it is really on, then opens the app. Status pill on the icon: *waking… / opening… / failed*.
-  An amber ring marks what is on now, when the TV tells it.
+  An amber ring marks what is on now, when the TV tells it (Samsung: with a [small sensor](#samsung-qled-2024-setup)).
 - **Visual editor** for the TV, its entities and the shortcuts.
 - **Header** with the TV state (on / standby).
 - Vanilla Web Component: no build step, no dependencies, no token, no polling (only the `hass` object).
@@ -61,6 +61,50 @@ rest_command:
 **2. Live TV (optional)**: add the **SmartThings** integration. It will bring in your other SmartThings
 devices too; you can disable the duplicates and keep only the TV.
 
+**3. The amber ring (optional)**: the integration does not tell which app is open, but the TV does, one app at a time. This sensor asks
+every 15 seconds, only while the TV is on. List your shortcuts in it, with the same names, and set `app_entity: sensor.samsung_tv_app` in the card:
+```yaml
+rest_command:
+  samsung_tv_app:
+    url: "http://192.0.2.10:8001/api/v2/applications/{{ app }}"
+    timeout: 4
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/15"
+      - trigger: state
+        entity_id: media_player.samsung_tv
+        to: ~
+    actions:
+      - variables:
+          open_app: ""
+      - repeat:
+          for_each: >
+            {{ [{'name': 'Netflix', 'id': '3201907018807'},
+                {'name': 'Prime Video', 'id': '3201910019365'},
+                {'name': 'Disney+', 'id': '3201901017640'}]
+               if is_state('media_player.samsung_tv', 'on') else [] }}
+          sequence:
+            - if: "{{ open_app == '' }}"
+              then:
+                - action: rest_command.samsung_tv_app
+                  data:
+                    app: "{{ repeat.item.id }}"
+                  response_variable: answer
+                  continue_on_error: true
+                - variables:
+                    open_app: >
+                      {% set c = answer.content if answer is defined and answer else {} %}
+                      {% set c = c if c is mapping else c | from_json(default={}) %}
+                      {{ repeat.item.name if c.get('visible') else '' }}
+    sensor:
+      - name: Samsung TV app
+        unique_id: samsung_tv_app
+        icon: mdi:television-play
+        state: "{{ open_app or 'none' }}"
+```
+
 **Finding app IDs.** Samsung apps have numeric IDs. Ask the TV whether one is installed:
 ```bash
 curl http://192.0.2.10:8001/api/v2/applications/3201907018807
@@ -87,6 +131,7 @@ shortcuts:
 | `remote` | — (required, except for LG or with `send.target`) | Entity that receives the keys |
 | `media_player` | none | Shows on/standby in the header; shortcuts wake the TV and wait until it is on (any state but `off`, `standby`, `unavailable`, `unknown`). Without it, shortcuts run immediately |
 | `wake_states` | `[off, standby]` | States of `media_player` from which a shortcut wakes the TV. In any other "not on" state (`unavailable`, `unknown`) the shortcut shows *unavailable* and sends nothing: add `unavailable` here if your TV reports it when it is off |
+| `app_entity` | none | A sensor whose state is the open app: the shortcut with the same `name`, `app` or `source` gets the amber ring. For TVs whose `media_player` does not tell it (Samsung, see above) |
 | `name` | `TV` | Header title |
 | `keys` | the keys of `tv` | Remap buttons, see below. `null` hides a button; `{service: script.my_action, data: {…}}` calls a service |
 | `numpad` | `true` | `false` hides the "123" button |

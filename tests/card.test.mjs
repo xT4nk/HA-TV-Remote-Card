@@ -105,10 +105,22 @@ test('the shortcut of what is on is marked', () => {
   assert.deepEqual(on(), [true, false, false]); m.set('playing', { app_name: 'YouTube' }); assert.deepEqual(on(), [false, true, false]); m.set('off', { source: 'Netflix' }); assert.deepEqual(on(), [false, false, false]);
 });
 
+test('`app_entity` marks the shortcut when the media player does not tell what is on', () => {
+  const m = mount({ ...SAMSUNG, app_entity: 'sensor.app', shortcuts: [{ name: 'Netflix', app: '111' }, { name: 'Prime Video', app: '222' }, { name: 'Home', key: 'home' }] });
+  const on = () => m.$$('.app').map(b => b.classList.contains('act')), say = state => { m.hass.states['sensor.app'] = { state }; m.c.hass = m.hass; };
+  assert.deepEqual(on(), [false, false, false]);                                    // the sensor is not there yet
+  say('netflix'); assert.deepEqual(on(), [true, false, false]); assert.equal(m.$('.app').getAttribute('aria-current'), 'true');
+  say('222'); assert.deepEqual(on(), [false, true, false]);
+  for (const s of ['none', 'unknown', 'unavailable', '']) { say(s); assert.deepEqual(on(), [false, false, false], s); }
+  say('Netflix'); m.set('off'); assert.deepEqual(on(), [false, false, false]);      // the sensor may be a few seconds late
+  const n = mount({ ...SAMSUNG, shortcuts: [{ name: 'Netflix', app: '111' }] }, 'on', { app_name: 'Netflix' });
+  assert.equal(n.$('.app').classList.contains('act'), false);                       // without it, names are not guessed
+});
+
 test('visual editor: every brand and field, and it steps aside for what it cannot keep', () => {
-  const f = Card.getConfigForm(), [tv, grid, name, sc] = f.schema;
+  const f = Card.getConfigForm(), [tv, grid, app, name, sc] = f.schema;
   assert.deepEqual(tv.selector.select.options.map(o => o.value), ['samsung', 'lg_webos', 'android_tv', 'roku', 'apple_tv']); assert.deepEqual(grid.schema.map(x => x.name), ['media_player', 'remote']);
-  for (const x of [tv, ...grid.schema, name, sc]) assert.ok(f.computeLabel(x), x.name);
+  assert.equal(app.name, 'app_entity'); for (const x of [tv, ...grid.schema, app, name, sc]) assert.ok(f.computeLabel(x), x.name);
   f.assertConfig({ ...SAMSUNG }); f.assertConfig({ ...SAMSUNG, keys: { ok: 'X' }, shortcuts: [{ name: 'N', brand: 'netflix', app: '1' }] });
   for (const s of [{ name: 'x', service: 'a.b' }, { name: 'x', brand: { d: 'M0' } }, null]) assert.throws(() => f.assertConfig({ shortcuts: [s] }), /code editor/);
 });

@@ -22,7 +22,7 @@
 //  useful, but WITHOUT ANY WARRANTY; see the LICENSE file for details.
 // ═════════════════════════════════════════════════════════════════════════
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
 // Service logos (monochrome SVG; Netflix from Simple Icons, Prime Video from an earlier Simple Icons
 // release, Disney+ from Wikimedia Commons), drawn on the brand colour like app icons.
@@ -265,10 +265,11 @@ class GlassTvRemoteCard extends HTMLElement {
   /** Home Assistant's own form as visual editor: the TV, its entities and the shortcuts. The rest stays in YAML. */
   static getConfigForm(){
     const text = {text:{}}, entity = domain => ({entity:{filter:[{domain}]}});
-    const LABEL = {tv:'TV', media_player:'Media player', remote:'Remote', name:'Title', shortcuts:'Shortcuts'};
+    const LABEL = {tv:'TV', media_player:'Media player', remote:'Remote', app_entity:'App sensor (optional)', name:'Title', shortcuts:'Shortcuts'};
     const HELP = {
       media_player:'Shows whether the TV is on; shortcuts use it to wake the TV first.',
       remote:'The entity that receives the keys. Not needed for LG.',
+      app_entity:'Its state is the name of the open app. It marks the shortcut of what is on now, for TVs that do not tell it (Samsung).',
       shortcuts:'Icons above the remote, up to 4 per row. Fill one of App, Source or Key.' };
     const fields = {
       name:{label:'Name', required:true, selector:text},
@@ -281,6 +282,7 @@ class GlassTvRemoteCard extends HTMLElement {
       schema:[
         {name:'tv', selector:{select:{mode:'dropdown', options:Object.entries(TVS).map(([value, t]) => ({value, label:t.label}))}}},
         {type:'grid', name:'', schema:[{name:'media_player', selector:entity('media_player')}, {name:'remote', selector:entity('remote')}]},
+        {name:'app_entity', selector:entity('sensor')},
         {name:'name', selector:text},
         {name:'shortcuts', selector:{object:{multiple:true, label_field:'name', fields}}} ],
       computeLabel:x => LABEL[x.name], computeHelper:x => HELP[x.name],
@@ -300,6 +302,7 @@ class GlassTvRemoteCard extends HTMLElement {
     if(!target) throw new Error(`glass-tv-remote-card: set \`${preset.target === 'media_player' ? 'media_player' : 'remote'}\` (or \`send.target\`)`);
     this._cfg = c;
     this._mediaId = c.media_player || null;
+    this._appId = c.app_entity || null;
     this._name = c.name || 'TV';
     this._keys = {...tv.keys, ...(c.keys || {})};
     for(const [k, v] of Object.entries(this._keys)) if(v && typeof v === 'object' && !v.media && !/^\w+\.\w+$/.test(v.service || ''))
@@ -413,9 +416,10 @@ class GlassTvRemoteCard extends HTMLElement {
     const m = this._hass.states[this._mediaId];
     const on = this._isOn();
     this._root.querySelector('.dot').classList.toggle('on', on);
-    // the shortcut of what is on now, when the media player says it (LG, Android TV, Roku, Apple TV)
-    const at = (on && m.attributes) || {}, now = [at.source, at.app_name, at.app_id].filter(Boolean).map(x => String(x).toLowerCase());
-    this._root.querySelectorAll('.app').forEach((b, i) => { const a = this._shortcuts[i], act = [a.source, a.app].some(x => x && now.includes(String(x).toLowerCase())); b.classList.toggle('act', act); if(act) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    // the shortcut of what is on now, when the media player says it (LG, Android TV, Roku, Apple TV) or `app_entity` does (name, app or source)
+    const low = l => l.filter(Boolean).map(x => String(x).trim().toLowerCase());
+    const at = (on && m.attributes) || {}, now = low([at.source, at.app_name, at.app_id]), open = low([on && this._appId && this._hass.states[this._appId]?.state]);
+    this._root.querySelectorAll('.app').forEach((b, i) => { const a = this._shortcuts[i], act = low([a.source, a.app]).some(x => now.includes(x)) || low([a.name, a.app, a.source]).some(x => open.includes(x)); b.classList.toggle('act', act); if(act) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     this._root.querySelector('.slbl').textContent = on ? 'on' : (m && this._wakeStates.includes(m.state) ? 'standby' : 'unavailable');
   }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+- **`app_entity`**: a sensor with the name of the open app, for TVs whose media player does not tell it (Samsung). The amber ring then marks
+  the shortcut of what is on now. The README has a ready sensor for Samsung.
+
 ## 1.1.0
 - **`tv:` picks the brand**: Samsung (default), LG webOS, Android TV / Google TV, Roku, Apple TV. Keys, power, wake-up and app launching are
   set for each one; before, other brands needed about 30 lines of YAML. Only Samsung is tested on a real TV: reports are welcome.
